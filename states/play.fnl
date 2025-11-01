@@ -2,6 +2,8 @@
 
 (local play {})
 
+(local world-bounds {:width 3000 :height 3000})
+
 (fn play.enter []
   (set play.ship {:x 400
                   :y 300
@@ -30,9 +32,18 @@
           (set ship.rotation (+ ship.rotation (* ship.rotationSpeed rotation-modifier dt)))))
 
       (set ship.x (+ ship.x (* ship.velocity (math.cos ship.rotation) dt)))
-      (set ship.y (+ ship.y (* ship.velocity (math.sin ship.rotation) dt)))))
+      (set ship.y (+ ship.y (* ship.velocity (math.sin ship.rotation) dt)))
 
-  (play.camera:lookAt play.ship.x play.ship.y))
+      (set ship.x (math.max 0 (math.min world-bounds.width ship.x)))
+      (set ship.y (math.max 0 (math.min world-bounds.height ship.y)))))
+
+  (let [screen-width (love.graphics.getWidth)
+        screen-height (love.graphics.getHeight)
+        half-width (/ screen-width 2)
+        half-height (/ screen-height 2)
+        cam-x (math.max half-width (math.min (- world-bounds.width half-width) play.ship.x))
+        cam-y (math.max half-height (math.min (- world-bounds.height half-height) play.ship.y))]
+    (play.camera:lookAt cam-x cam-y)))
 
 (fn play.draw []
   (play.camera:attach)
