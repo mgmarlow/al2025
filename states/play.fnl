@@ -24,13 +24,15 @@
     (when (> ship.velocity target-velocity)
       (set ship.velocity (math.max target-velocity (- ship.velocity (* ship.acceleration dt)))))
 
-    (when (> ship.velocity 0)
-      (let [rotation-modifier (math.max 0.4 (math.min 1.2 (/ 100 ship.velocity)))]
-        (when (love.keyboard.isDown "a")
-          (set ship.rotation (- ship.rotation (* ship.rotationSpeed rotation-modifier dt))))
-        (when (love.keyboard.isDown "d")
-          (set ship.rotation (+ ship.rotation (* ship.rotationSpeed rotation-modifier dt)))))
+    (let [rotation-modifier (if (= ship.velocity 0)
+                                0.4
+                                (math.max 0.4 (math.min 1.2 (/ 100 ship.velocity))))]
+      (when (love.keyboard.isDown "a")
+        (set ship.rotation (- ship.rotation (* ship.rotationSpeed rotation-modifier dt))))
+      (when (love.keyboard.isDown "d")
+        (set ship.rotation (+ ship.rotation (* ship.rotationSpeed rotation-modifier dt)))))
 
+    (when (> ship.velocity 0)
       (set ship.x (+ ship.x (* ship.velocity (math.cos ship.rotation) dt)))
       (set ship.y (+ ship.y (* ship.velocity (math.sin ship.rotation) dt)))
 
