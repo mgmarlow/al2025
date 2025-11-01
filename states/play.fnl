@@ -40,10 +40,14 @@
         ox (/ (ship.image:getWidth) 2)
         oy (/ (ship.image:getHeight) 2)
         visual-rotation (- ship.rotation (/ math.pi 2))]
-    (love.graphics.draw ship.image ship.x ship.y visual-rotation 1 1 ox oy))
+    (love.graphics.draw ship.image ship.x ship.y visual-rotation 0.5 0.5 ox oy))
   (play.camera:detach)
   (let [screen-height (love.graphics.getHeight)
-        velocity-text (string.format "Velocity: %.0f (Level %d)" play.ship.velocity play.ship.velocityLevel)]
+        directions ["E" "SE" "S" "SW" "W" "NW" "N" "NE"]
+        normalized-rotation (% (+ play.ship.rotation (* 2 math.pi)) (* 2 math.pi))
+        direction-index (+ 1 (math.floor (/ (+ normalized-rotation (/ math.pi 8)) (/ math.pi 4))))
+        direction (. directions (+ 1 (% (- direction-index 1) 8)))
+        velocity-text (string.format "Velocity: %.0f (Level %d) %s" play.ship.velocity play.ship.velocityLevel direction)]
     (love.graphics.print velocity-text 10 (- screen-height 30))))
 
 (fn play.keypressed [self key]
