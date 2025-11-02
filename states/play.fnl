@@ -2,7 +2,10 @@
 
 (local play {})
 
-(local world-bounds {:width 3000 :height 3000})
+(local map (require :maps.map))
+
+(local world-bounds {:width (* map.width map.tilewidth)
+                     :height (* map.height map.tileheight)})
 
 (fn play.enter []
   (set play.ship {:x 400
@@ -14,7 +17,22 @@
                   :acceleration 50
                   :rotationSpeed 1.5
                   :image (love.graphics.newImage "assets/ship_player.png")})
-  (set play.camera (Camera play.ship.x play.ship.y)))
+  (set play.camera (Camera play.ship.x play.ship.y))
+
+  ;; Load tileset
+  (let [tileset (. map.tilesets 1)]
+    (set play.tileset-image (love.graphics.newImage (.. "maps/" tileset.image)))
+    (set play.tile-quads [])
+
+    ;; Create quads for each tile
+    (for [i 1 tileset.tilecount]
+      (let [tile-id (- i 1)
+            tile-x (* (% tile-id tileset.columns) tileset.tilewidth)
+            tile-y (* (math.floor (/ tile-id tileset.columns)) tileset.tileheight)
+            quad (love.graphics.newQuad tile-x tile-y
+                                         tileset.tilewidth tileset.tileheight
+                                         tileset.imagewidth tileset.imageheight)]
+        (tset play.tile-quads i quad)))))
 
 (fn play.update [self dt]
   (let [ship play.ship
@@ -43,18 +61,35 @@
         screen-height (love.graphics.getHeight)
         half-width (/ screen-width 2)
         half-height (/ screen-height 2)
-        cam-x (math.max half-width (math.min (- world-bounds.width half-width) play.ship.x))
-        cam-y (math.max half-height (math.min (- world-bounds.height half-height) play.ship.y))]
+        cam-x (math.floor (math.max half-width (math.min (- world-bounds.width half-width) play.ship.x)))
+        cam-y (math.floor (math.max half-height (math.min (- world-bounds.height half-height) play.ship.y)))]
     (play.camera:lookAt cam-x cam-y)))
 
 (fn play.draw []
   (play.camera:attach)
+
+  ;; Draw tile layers
+  (each [_ layer (ipairs map.layers)]
+    (when (= layer.type "tilelayer")
+      (for [y 1 layer.height]
+        (for [x 1 layer.width]
+          (let [tile-index (+ (* (- y 1) layer.width) x)
+                gid (. layer.data tile-index)]
+            (when (> gid 0)
+              (let [quad (. play.tile-quads gid)
+                    draw-x (* (- x 1) map.tilewidth)
+                    draw-y (* (- y 1) map.tileheight)]
+                (love.graphics.draw play.tileset-image quad draw-x draw-y))))))))
+
+  ;; Draw ship
   (let [ship play.ship
         ox (/ (ship.image:getWidth) 2)
         oy (/ (ship.image:getHeight) 2)
         visual-rotation (- ship.rotation (/ math.pi 2))]
     (love.graphics.draw ship.image ship.x ship.y visual-rotation 0.5 0.5 ox oy))
   (play.camera:detach)
+
+  ;; Draw UI
   (let [screen-height (love.graphics.getHeight)
         directions ["E" "SE" "S" "SW" "W" "NW" "N" "NE"]
         normalized-rotation (% (+ play.ship.rotation (* 2 math.pi)) (* 2 math.pi))
